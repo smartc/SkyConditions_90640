@@ -2,7 +2,7 @@
 
 ESP32-S3 ASCOM Alpaca **ObservingConditions** device using an MLX90640 32×24 infrared thermal camera and TSL2591 sky brightness sensor.  Provides a fully standards-compliant Alpaca API for sky temperature, cloud cover, sky brightness, and sky quality monitoring — plus a live thermal viewer and trend charts in the browser.
 
-**Current version: 0.7.0**
+**Current version: 0.7.2**
 
 ---
 
@@ -262,7 +262,7 @@ WebSocket live stream: `ws://<ip>:81` — 784-byte binary frames (see below).
 
 ## MQTT / Home Assistant
 
-Enable in Setup → MQTT.  The device publishes to `<prefix>/state` every 30 seconds and on reconnect, and sends a thermal thumbnail to `<prefix>/thumbnail`.  Home Assistant discovery entities are published automatically on connect.
+Enable in Setup → MQTT.  The device publishes to `<prefix>/state` every 30 seconds and on reconnect, and sends a thermal thumbnail to `<prefix>/thumbnail`.  The same publish also sends `sky_temp`, `cloud_cover`, `lux` and `sqm` as bare numbers on `<prefix>/sky_temp`, `<prefix>/cloud_cover`, `<prefix>/lux` and `<prefix>/sqm` (lux/SQM only once the TSL2591 has a reading), for clients that can't parse JSON such as indi-allsky's MQTT Broker Sensor.  Home Assistant discovery entities are published automatically on connect.
 
 **State payload (JSON):**
 ```json

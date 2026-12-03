@@ -23,6 +23,7 @@ static PubSubClient mqttClient(espClient);
 static char topicState[MQTT_TOPIC_SIZE];
 static char topicImage[MQTT_TOPIC_SIZE];
 static char topicAvailability[MQTT_TOPIC_SIZE];
+static char topicPrefix[MQTT_TOPIC_SIZE];   // resolved prefix (MAC appended if default)
 
 static unsigned long lastPublishMs   = 0;
 static unsigned long lastReconnectMs = 0;
@@ -64,6 +65,9 @@ static void buildTopics()
     snprintf(prefix, sizeof(prefix), "%s_%s", DEFAULT_MQTT_TOPIC_PREFIX,
              uniqueID.c_str() + 8);  // strip "skycond_" → just hex MAC
   }
+
+  strncpy(topicPrefix, prefix, sizeof(topicPrefix) - 1);
+  topicPrefix[sizeof(topicPrefix) - 1] = '\0';
 
   snprintf(topicState,        sizeof(topicState),        "%s/state",        prefix);
   snprintf(topicImage,        sizeof(topicImage),        "%s/thumbnail",    prefix);
@@ -292,6 +296,21 @@ static void publishThermalImage()
 }
 
 // ---------------------------------------------------------------------------
+// publishValue() – one reading as a bare number on <prefix>/<name>
+// ---------------------------------------------------------------------------
+
+static void publishValue(const char *name, const char *fmt, float value)
+{
+  if (isnan(value) || isinf(value)) return;
+  char topic[MQTT_TOPIC_SIZE];
+  char payload[24];
+  snprintf(topic,   sizeof(topic),   "%s/%s", topicPrefix, name);
+  snprintf(payload, sizeof(payload), fmt, value);
+  if (!mqttClient.publish(topic, payload))
+    Debug.printf("MQTT value publish failed: %s\n", name);
+}
+
+// ---------------------------------------------------------------------------
 // publishStatusToMQTT() – full sensor state JSON + thumbnail
 // ---------------------------------------------------------------------------
 
@@ -337,6 +356,16 @@ void publishStatusToMQTT()
     Debug.println("MQTT state published");
   } else {
     Debug.println("MQTT state publish failed");
+  }
+
+  // ── Plain-number value topics ─────────────────────────────────────────────
+  // For consumers that can't parse JSON (e.g. indi-allsky's MQTT Broker
+  // Sensor, which does float(payload)). Not retained, same cadence as state.
+  publishValue("sky_temp",    "%.2f", skyConditions.getSkyTemperature());
+  publishValue("cloud_cover", "%.1f", skyConditions.getCloudCover());
+  if (skyConditions.hasBrightnessData()) {
+    publishValue("lux", "%.5f", skyConditions.getLux());
+    publishValue("sqm", "%.2f", skyConditions.getSqm());
   }
 
   // ── Thermal thumbnail ──────────────────────────────────────────────────────

@@ -252,6 +252,8 @@ Implemented in `mqtt_handler.h/.cpp` using the bundled PubSubClient library.
 
 `humidity` / `pressure` are present only when the configured ambient sensor provides them (`envHasHumidity()` / `envHasPressure()` in `dht_sensor.h`, shared with Alpaca and the Web UI) **and** it has had a first valid read.
 
+**Value topics:** `<prefix>/sky_temp`, `<prefix>/cloud_cover`, `<prefix>/lux`, `<prefix>/sqm` — the same values as the JSON keys, as bare-number payloads (`publishValue()`), not retained, published right after state. `lux`/`sqm` are skipped until `hasBrightnessData()`. For clients that only accept numeric payloads (indi-allsky `mqtt_broker_sensor`).
+
 **Image topic:** `<prefix>/thumbnail` — retained binary JPEG (the same image served at `/thermal.jpg`), published alongside state.
 
 **Availability topic:** `<prefix>/availability` — LWT publishes `"offline"`, normal connect publishes `"online"` (retained).
